@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">PizzeriaApp</string>
+    <string name="titulo_seguimiento">Seguimiento del pedido</string>
 </resources>
