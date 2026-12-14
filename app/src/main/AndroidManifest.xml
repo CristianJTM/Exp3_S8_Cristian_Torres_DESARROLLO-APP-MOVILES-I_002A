@@ -2,6 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Notificación local de seguimiento (runtime desde API 33). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- El receiver dinámico consulta el estado de conectividad. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Permiso propio que protege la lectura del Content Provider. -->
+    <permission
+        android:name="com.duoc.pizzeriaapp.permission.LEER_PEDIDOS"
+        android:protectionLevel="normal" />
+    <uses-permission android:name="com.duoc.pizzeriaapp.permission.LEER_PEDIDOS" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -15,6 +26,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.PizzeriaApp"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -22,7 +34,38 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <!-- Deep link: pizzeriaapp://confirmacion/{idPedido} -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="confirmacion"
+                    android:scheme="pizzeriaapp" />
+            </intent-filter>
         </activity>
+
+        <!-- Segunda Activity real: solo se abre desde la propia app. -->
+        <activity
+            android:name=".SeguimientoRepartidorActivity"
+            android:exported="false"
+            android:label="@string/titulo_seguimiento"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.PizzeriaApp" />
+
+        <service
+            android:name=".NotificacionPedidoService"
+            android:exported="false" />
+
+        <!-- Solo lectura; el receptor de conectividad se registra en runtime. -->
+        <provider
+            android:name=".PedidoContentProvider"
+            android:authorities="com.duoc.pizzeriaapp.provider"
+            android:exported="true"
+            android:readPermission="com.duoc.pizzeriaapp.permission.LEER_PEDIDOS" />
     </application>
 
 </manifest>
