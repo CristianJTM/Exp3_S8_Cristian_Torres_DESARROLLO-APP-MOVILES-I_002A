@@ -1,15 +1,18 @@
 # PizzeriaApp
 
-Aplicación Android (Kotlin + Jetpack Compose) de la **Semana 7**: reestructuración
-del proyecto siguiendo el patrón **MVVM**, con capa de **repositorios** (interfaces)
-y aplicación de **SOLID** y **KISS**.
+Aplicación Android (Kotlin + Jetpack Compose) de la **Semana 8**: integración de
+componentes fundamentales de Android (Activity, Service, Content Provider,
+Broadcast Receiver) e Intents sobre la arquitectura **MVVM** con repositorios
+reactivos de la semana 7.
 
 ## Estado
 
-Semana 7: reestructuración arquitectónica sobre la base funcional de las semanas
-4-6 (animaciones, menú, progreso, formularios, carrito, estados de pedido). No se
-agregó funcionalidad nueva de negocio; el objetivo es la calidad y organización
-del código.
+Semana 8: se agrega funcionalidad nueva sin desarmar la arquitectura previa.
+Se conservan la navegación interna de la semana 6 (NavegacionViewModel +
+AnimatedVisibility) y la capa de repositorios de la semana 7; se suman una
+segunda Activity real, un Service de notificación, un Content Provider de solo
+lectura, un Broadcast Receiver de conectividad registrado en runtime y los tres
+tipos de Intent (explícito, implícito y deep link).
 
 Como evolución posterior a la entrega, los repositorios exponen su estado con
 `StateFlow` y los ViewModels lo observan: se eliminaron los refrescos manuales
@@ -20,14 +23,14 @@ Como evolución posterior a la entrega, los repositorios exponen su estado con
 | Componente | Dónde vive | Qué contiene |
 |---|---|---|
 | **Model** | `:datos` + `:repositorio` | Entidades de dominio, lógica de negocio (`:datos`) y la abstracción de acceso a datos vía interfaces (`:repositorio`) |
-| **ViewModel** | `:ui/viewmodel/` | `MainViewModel`, `RegistroViewModel`, `ConsultaViewModel`, `ClientesViewModel`, `PedidosViewModel`, `NavegacionViewModel` |
+| **ViewModel** | `:ui/viewmodel/` | `MainViewModel`, `RegistroViewModel`, `ConsultaViewModel`, `ClientesViewModel`, `PedidosViewModel`, `SeguimientoViewModel`, `NavegacionViewModel` |
 | **View** | `:ui/pantallas/` y `:ui/componentes/` | Composables de Jetpack Compose, sin lógica de negocio |
 
 ## Estructura modular
 
 ```
 PizzeriaApp/
-├── app/          # :app — host mínimo
+├── app/          # :app — host de la app + componentes Android (Activities, Service, Provider, Receiver, Intents)
 ├── utilidades/   # :utilidades — Kotlin/JVM puro
 ├── datos/        # :datos — Kotlin/JVM puro (entidades + lógica de negocio)
 ├── repositorio/  # :repositorio — Kotlin/JVM puro (interfaces + implementaciones)
@@ -57,7 +60,9 @@ también permite que el `androidTest` de `:app` instancie los ViewModels con
     devuelve null al registrar).
   - `ProductoRepositorio`: `productos: StateFlow<List<Producto>>`.
   - `PedidoRepositorio`: `pedidos: StateFlow<List<Pedido>>`,
-    `registrar(cliente, items, notas): Pedido?` y `marcarEnviado(pedido): Boolean`.
+    `registrar(cliente, items, notas): Pedido?`, `marcarEnviado(pedido): Boolean`
+    y `obtenerPorId(id): Pedido?` (lectura sobre la instantánea publicada,
+    con implementación por defecto en la interfaz).
 - **Implementaciones**: `PizzeriaClienteRepositorio`, `PizzeriaProductoRepositorio`
   y `PizzeriaPedidoRepositorio`. Envuelven `DatosDemo.instancia` (`Pizzeria`) de
   `:datos` y son el único código fuera de `:datos` que conoce esa clase. Cada una
@@ -111,6 +116,92 @@ Mismo contenido que la semana 6: `modelo/`, `servicio/` (incluido `DatosDemo`),
 - Todos los ViewModels con constructor se crean con `viewModel { ... }` y
   `RepositorioProvider` como parámetro por defecto de cada pantalla.
 
+## Componentes de Android (Semana 8)
+
+Todo el código dependiente del framework vive en `:app`
+(`app/src/main/java/com/duoc/pizzeriaapp/`); `:ui` solo expone pantallas
+Compose y ViewModels sin `Context` ni `NotificationManager`.
+
+### Activity: `SeguimientoRepartidorActivity`
+
+- Segunda Activity real, `exported="false"`, `ComponentActivity` + `setContent`
+  con Material3.
+- Recibe `EXTRA_PEDIDO_ID: Int` por **Intent explícito** desde `MainActivity`
+  (o desde el deep link). La pantalla está en `:ui`
+  (`PantallaSeguimientoRepartidor`) y usa `SeguimientoViewModel`, que publica
+  `LiveData<Pedido?>` con `PedidoRepositorio.obtenerPorId(id)`.
+- Muestra pedido, cliente, estado y, si existe, nombre/zona/distancia del
+  repartidor. Si `repartidor == null` informa “sin asignar”, la zona de entrega
+  y que la distancia se conoce al despachar: nunca usa `!!`.
+- La navegación interna de Resumen/Clientes/Productos/Pedidos sigue intacta.
+
+### Service: `NotificacionPedidoService`
+
+- `Service` normal y corto: crea el canal `seguimiento_pedidos` (API 26+),
+  publica una notificación y llama `stopSelf(startId)`; `START_NOT_STICKY`.
+- La notificación abre `SeguimientoRepartidorActivity` con un `PendingIntent`
+  explícito (`FLAG_IMMUTABLE`) e id de pedido como id de notificación.
+- **Quién lo dispara:** `MainActivity` observa
+  `RepositorioProvider.pedidos.pedidos` con `lifecycleScope` +
+  `repeatOnLifecycle(STARTED)`. La primera emisión siembra el estado previo y no
+  notifica; las transiciones a `EN_CAMINO` o `ENVIADO` arrancan el Service. Los
+  ViewModels siguen sin conocer `Context`.
+- `POST_NOTIFICATIONS` se solicita en el momento de la transición (no en
+  `onCreate`); si se concede, se arranca el Service pendiente. En API < 33 no
+  aplica.
+
+### Content Provider: `PedidoContentProvider`
+
+- Authority `com.duoc.pizzeriaapp.provider`, solo lectura:
+  - `content://com.duoc.pizzeriaapp.provider/pedidos`
+  - `content://com.duoc.pizzeriaapp.provider/pedidos/{id}`
+- Devuelve un `MatrixCursor` con `_ID`, `cliente`, `estado`, `repartidor`,
+  `zona`, `distancia_km`, `fecha`, `total` y `notas`, leyendo la instantánea de
+  `RepositorioProvider.pedidos.pedidos.value` (sin base de datos nueva y sin
+  instanciar otro repositorio).
+- `insert`/`update`/`delete` lanzan `UnsupportedOperationException`.
+- Manifest: `exported="true"` + `readPermission` apuntando al permiso propio
+  `com.duoc.pizzeriaapp.permission.LEER_PEDIDOS` (`protectionLevel="normal"`).
+  No se declara `writePermission`.
+- `PedidoContentProviderTest` (instrumentada) consulta el provider desde el
+  mismo uid de la app. **Nota:** `adb shell content query` corre como usuario
+  `shell`, que no posee el permiso `normal`, por lo que esa vía externa será
+  rechazada; la evidencia se obtiene con el test o desde la propia app.
+
+### Broadcast Receiver: `ConectividadReceiver`
+
+- Escucha `ConnectivityManager.CONNECTIVITY_ACTION` y, si la red activa es
+  Wi-Fi, muestra un `Toast` de “sincronización simulada”.
+- Se registra **dinámicamente** en `MainActivity.onStart` con
+  `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` y se desregistra
+  en `onStop`. Desde API 24 los broadcasts implícitos del sistema no se
+  entregan a receptores declarados en el Manifest, por eso no hay `<receiver>`
+  estático; el `IntentFilter` se usa en runtime.
+
+### Intents (Paso 3)
+
+1. **Explícito:** botón “Seguimiento” en cada pedido →
+   `Intent(MainActivity, SeguimientoRepartidorActivity)` con
+   `EXTRA_PEDIDO_ID`. Lo construye `IntentsPedido.seguimiento(...)`.
+2. **Implícito:** botón “Compartir” en Pedidos y en la pantalla de seguimiento →
+   `ACTION_SEND` + `type="text/plain"` + `Intent.createChooser`.
+3. **Deep link:** `MainActivity` tiene `launchMode="singleTop"` y un filtro
+   `VIEW` + `DEFAULT` + `BROWSABLE` para `pizzeriaapp://confirmacion/{idPedido}`.
+   Se procesa en `onCreate` y `onNewIntent`; si el pedido existe abre el
+   seguimiento, si no muestra un aviso. Prueba:
+
+   ```
+   adb shell am start -a android.intent.action.VIEW -d "pizzeriaapp://confirmacion/1001"
+   ```
+
+### Datos de demostración
+
+`DatosDemo` mantiene los dos pedidos demo. El segundo se avanza con la API
+existente (`cambiarEstado(LISTO)` + `Pizzeria.asignarRepartidor`), de modo que
+queda **EN_CAMINO con repartidor asignado** para probar la pantalla de
+seguimiento y el aviso `EN_CAMINO → ENVIADO`; la máquina de estados no se
+modificó.
+
 ## Flujo reactivo
 
 ```
@@ -154,14 +245,15 @@ Totales de la suite unitaria (`.\gradlew.bat test --rerun-tasks`):
 | Módulo | Tests |
 |---|---|
 | `:utilidades` | 14 |
-| `:datos` | 15 |
-| `:repositorio` | 7 |
+| `:datos` | 16 |
+| `:repositorio` | 8 |
 | `:ui` | 23 |
 | `:app` | 1 |
-| **Total** | **60 / 60, 0 fallos** |
+| **Total** | **62 / 62, 0 fallos** |
 
-Pendiente de captura manual (requiere emulador): pantalla Resumen en ejecución,
-carrito con cantidad normalizada (`1 → 0 → 1`) y ejecución de
+Pendiente de captura manual (requiere emulador): pantalla Resumen con el nuevo
+logo, seguimiento del repartidor, notificación de cambio de estado, Toast de
+conectividad Wi-Fi, deep link de confirmación y ejecución de
 `connectedDebugAndroidTest`.
 
 ## Pruebas
@@ -173,18 +265,24 @@ carrito con cantidad normalizada (`1 → 0 → 1`) y ejecución de
 ```
 
 - `:repositorio`: `RepositoriosTest` cubre el estado publicado de clientes,
-  catálogo, registro de pedidos, transición a enviado y el provider compartido.
+  catálogo, registro de pedidos, transición a enviado, lectura por id y el
+  provider compartido.
 - `:ui`: `MainViewModelTest`, `RegistroViewModelTest`, `ConsultaViewModelTest`,
   `ClientesViewModelTest` y `PedidosViewModelTest` usan fakes en memoria
   (`RepositoriosFake`) que publican `StateFlow`, junto con `MainDispatcherRule` e
   `InstantTaskExecutorRule`. Se verifica que los ViewModels reaccionan a nuevas
   emisiones sin llamar a métodos de refresco.
-- `:app` conserva sus pruebas instrumentadas de navegación y progreso; los
+- `:app` conserva sus pruebas instrumentadas de navegación y progreso y agrega
+  `PedidoContentProviderTest` (lectura del provider por URI y por id); los
   ViewModels del test de progreso se construyen con `RepositorioProvider`.
 
 ## Notas
 
 - `DatosDemo` sigue siendo la fuente única de datos de demostración, ahora
-  accedida solo a través de `:repositorio` (fuera de `:datos`).
+  accedida solo a través de `:repositorio` (fuera de `:datos`). El segundo pedido
+  demo queda `EN_CAMINO` con repartidor usando la API de dominio existente.
+- Permisos nuevos: `POST_NOTIFICATIONS` (runtime en API 33+) y
+  `ACCESS_NETWORK_STATE` (receiver de conectividad). El permiso propio
+  `com.duoc.pizzeriaapp.permission.LEER_PEDIDOS` protege el Content Provider.
 - Se requiere API 26+ en ejecución por `java.time.LocalDate` (`:app` aplica
   desugaring para API 24/25) — sin cambios respecto a semanas anteriores.
