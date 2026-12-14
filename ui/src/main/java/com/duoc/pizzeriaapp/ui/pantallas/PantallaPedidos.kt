@@ -2,6 +2,7 @@ package com.duoc.pizzeriaapp.ui.pantallas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,12 +26,15 @@ import com.duoc.pizzeriaapp.ui.viewmodel.PedidosViewModel
 import com.duoc.pizzeriaapp.utils.formatearMonto
 
 // Pedidos activos arriba y enviados (historial) abajo.
+// Los Intents los construye :app: la pantalla solo avisa qué pedido abrir/compartir.
 @Composable
 fun PantallaPedidos(
     modifier: Modifier = Modifier,
     pedidosViewModel: PedidosViewModel = viewModel {
         PedidosViewModel(RepositorioProvider.pedidos)
-    }
+    },
+    onVerSeguimiento: (Int) -> Unit = {},
+    onCompartir: (Pedido) -> Unit = {}
 ) {
     val activos by pedidosViewModel.pedidosActivos.observeAsState(emptyList())
     val enviados by pedidosViewModel.pedidosEnviados.observeAsState(emptyList())
@@ -69,7 +74,9 @@ fun PantallaPedidos(
                         TarjetaPedido(
                             pedido = pedido,
                             onMarcarEnviado = { pedidosViewModel.marcarEnviado(pedido) },
-                            puedeMarcarEnviado = pedidosViewModel.puedeMarcarEnviado(pedido)
+                            puedeMarcarEnviado = pedidosViewModel.puedeMarcarEnviado(pedido),
+                            onVerSeguimiento = { onVerSeguimiento(pedido.id) },
+                            onCompartir = { onCompartir(pedido) }
                         )
                     }
                 }
@@ -80,7 +87,9 @@ fun PantallaPedidos(
                         TarjetaPedido(
                             pedido = pedido,
                             onMarcarEnviado = null,
-                            puedeMarcarEnviado = false
+                            puedeMarcarEnviado = false,
+                            onVerSeguimiento = { onVerSeguimiento(pedido.id) },
+                            onCompartir = { onCompartir(pedido) }
                         )
                     }
                 }
@@ -93,7 +102,9 @@ fun PantallaPedidos(
 private fun TarjetaPedido(
     pedido: Pedido,
     onMarcarEnviado: (() -> Unit)?,
-    puedeMarcarEnviado: Boolean
+    puedeMarcarEnviado: Boolean,
+    onVerSeguimiento: (() -> Unit)?,
+    onCompartir: (() -> Unit)?
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -108,6 +119,31 @@ private fun TarjetaPedido(
                 text = "Total: \$${formatearMonto(pedido.calcularTotal())}",
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            // Acciones de Intent: seguimiento (explícito) y compartir (implícito).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (onVerSeguimiento != null) {
+                    OutlinedButton(
+                        onClick = onVerSeguimiento,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Seguimiento")
+                    }
+                }
+                if (onCompartir != null) {
+                    OutlinedButton(
+                        onClick = onCompartir,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Compartir")
+                    }
+                }
+            }
 
             if (onMarcarEnviado != null) {
                 Button(
