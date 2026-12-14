@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.duoc.pizzeriaapp.modelo.Pedido
 import com.duoc.pizzeriaapp.repositorio.RepositorioProvider
 import com.duoc.pizzeriaapp.ui.navegacion.MenuNavegacion
 import com.duoc.pizzeriaapp.ui.navegacion.NavegacionViewModel
@@ -58,7 +59,9 @@ fun ResumenScreen(
     },
     pedidosViewModel: PedidosViewModel = viewModel {
         PedidosViewModel(RepositorioProvider.pedidos)
-    }
+    },
+    onVerSeguimiento: (Int) -> Unit = {},
+    onCompartir: (Pedido) -> Unit = {}
 ) {
     val pantallaActual by navegacionViewModel.pantallaActual.observeAsState(Pantalla.Resumen)
     val isLoading by navegacionViewModel.isLoading.observeAsState(true)
@@ -93,7 +96,11 @@ fun ResumenScreen(
                     Pantalla.Resumen -> PantallaResumen(mainViewModel, registroViewModel)
                     Pantalla.Clientes -> PantallaClientes()
                     Pantalla.Productos -> PantallaProductos()
-                    Pantalla.Pedidos -> PantallaPedidos(pedidosViewModel = pedidosViewModel)
+                    Pantalla.Pedidos -> PantallaPedidos(
+                        pedidosViewModel = pedidosViewModel,
+                        onVerSeguimiento = onVerSeguimiento,
+                        onCompartir = onCompartir
+                    )
                 }
             }
 
