@@ -107,6 +107,23 @@ class RepositoriosTest {
     }
 
     @Test
+    fun `pedido repositorio obtiene por id y devuelve null si no existe`() {
+        val pizzeria = crearPizzeria()
+        val repositorio = PizzeriaPedidoRepositorio(pizzeria)
+        val cliente = pizzeria.registrarCliente(crearCliente())
+        val pedido = repositorio.registrar(
+            cliente,
+            listOf(ItemPedido(pizzeria.productos.first(), 1)),
+            null
+        )
+        assertNotNull(pedido)
+
+        val registrado = requireNotNull(pedido)
+        assertEquals(registrado.id, repositorio.obtenerPorId(registrado.id)?.id)
+        assertNull(repositorio.obtenerPorId(registrado.id + 1))
+    }
+
+    @Test
     fun `provider comparte la misma fuente entre repositorios`() {
         val cliente = Cliente("Provider Demo", "+56 9 5555 9999", "provider@demo.com", "Sur")
         RepositorioProvider.clientes.registrar(cliente)

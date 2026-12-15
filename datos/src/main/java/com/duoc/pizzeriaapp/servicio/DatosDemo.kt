@@ -3,6 +3,7 @@ package com.duoc.pizzeriaapp.servicio
 import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
 import com.duoc.pizzeriaapp.modelo.ComboPromocionable
+import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pizza
 import com.duoc.pizzeriaapp.modelo.PizzaPromocionable
@@ -74,11 +75,17 @@ object DatosDemo {
             listOf(ItemPedido(pizzeria.productos.first(), 1)),
             "Pedido demo 1"
         )
-        pizzeria.registrarPedido(
+        // Segundo pedido demo: se avanza con la máquina de estados existente
+        // (LISTO y asignación de repartidor) para que el seguimiento tenga
+        // repartidor real y se pueda probar el aviso EN_CAMINO -> ENVIADO.
+        val pedidoEnCamino = pizzeria.registrarPedido(
             clientes[1],
             listOf(ItemPedido(pizzeria.productos[1], 1)),
             "Pedido demo 2"
         )
+        if (pedidoEnCamino != null && pedidoEnCamino.cambiarEstado(EstadoPedido.LISTO)) {
+            pizzeria.asignarRepartidor(pedidoEnCamino)
+        }
 
         return pizzeria
     }

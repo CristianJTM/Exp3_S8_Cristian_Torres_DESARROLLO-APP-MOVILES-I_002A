@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,7 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.duoc.pizzeriaapp.ui.R
 import com.duoc.pizzeriaapp.ui.componentes.Greeting
 import com.duoc.pizzeriaapp.ui.viewmodel.MainViewModel
 import com.duoc.pizzeriaapp.ui.viewmodel.RegistroViewModel
@@ -37,6 +41,13 @@ internal fun PantallaResumen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Logotipo propio (recurso vectorial de :ui) sobre el saludo exacto.
+        Image(
+            painter = painterResource(id = R.drawable.logo_pizzeria),
+            contentDescription = "Logotipo de PizzeriaApp",
+            modifier = Modifier.size(96.dp)
+        )
+
         Greeting(name = "Android")
 
         Card(modifier = Modifier.fillMaxWidth()) {
