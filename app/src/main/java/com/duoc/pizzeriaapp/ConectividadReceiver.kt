@@ -10,6 +10,9 @@ import android.widget.Toast
 // Receiver de conectividad registrado dinámicamente por MainActivity.
 // Desde API 24 los broadcasts implícitos del sistema no se entregan a
 // receptores declarados en el Manifest: el IntentFilter se usa en runtime.
+// CONNECTIVITY_ACTION y allNetworks están deprecados, pero se usan a
+// propósito para evidenciar el BroadcastReceiver con IntentFilter.
+@Suppress("DEPRECATION")
 class ConectividadReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -29,8 +32,12 @@ class ConectividadReceiver : BroadcastReceiver() {
 
     private fun hayWifi(contexto: Context): Boolean {
         val gestor = contexto.getSystemService(ConnectivityManager::class.java) ?: return false
-        val redActiva = gestor.activeNetwork ?: return false
-        val capacidades = gestor.getNetworkCapabilities(redActiva) ?: return false
-        return capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        // Se revisan todas las redes: con datos móviles activos, activeNetwork
+        // puede seguir apuntando a la red celular justo tras conectar Wi-Fi.
+        return gestor.allNetworks.any { redActiva ->
+            val capacidades = gestor.getNetworkCapabilities(redActiva) ?: return@any false
+            capacidades.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        }
     }
 }
