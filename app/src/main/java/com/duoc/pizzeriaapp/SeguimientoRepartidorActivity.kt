@@ -1,7 +1,5 @@
 package com.duoc.pizzeriaapp
 
-import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,7 +16,7 @@ class SeguimientoRepartidorActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         // Si falta el extra, la pantalla muestra "Pedido no encontrado".
-        val idPedido = intent.getIntExtra(EXTRA_PEDIDO_ID, ID_INVALIDO)
+        val idPedido = intent.getIntExtra(IntentsPedido.EXTRA_PEDIDO_ID, ID_INVALIDO)
 
         setContent {
             PizzeriaAppTheme {
@@ -32,11 +30,6 @@ class SeguimientoRepartidorActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_PEDIDO_ID = "extra_pedido_id"
         private const val ID_INVALIDO = -1
-
-        fun intentPara(contexto: Context, idPedido: Int): Intent =
-            Intent(contexto, SeguimientoRepartidorActivity::class.java)
-                .putExtra(EXTRA_PEDIDO_ID, idPedido)
     }
 }

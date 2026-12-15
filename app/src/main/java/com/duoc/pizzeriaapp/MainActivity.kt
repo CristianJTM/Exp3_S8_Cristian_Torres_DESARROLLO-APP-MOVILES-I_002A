@@ -93,11 +93,7 @@ class MainActivity : ComponentActivity() {
                     for (pedido in pedidos) {
                         val estadoAnterior = estadosPrevios[pedido.id]
                         estadosPrevios[pedido.id] = pedido.estado
-                        val cambioRelevante = estadoAnterior != null &&
-                            estadoAnterior != pedido.estado &&
-                            (pedido.estado == EstadoPedido.EN_CAMINO ||
-                                pedido.estado == EstadoPedido.ENVIADO)
-                        if (cambioRelevante) {
+                        if (requiereNotificacion(estadoAnterior, pedido.estado)) {
                             solicitarYNotificar(pedido)
                         }
                     }
