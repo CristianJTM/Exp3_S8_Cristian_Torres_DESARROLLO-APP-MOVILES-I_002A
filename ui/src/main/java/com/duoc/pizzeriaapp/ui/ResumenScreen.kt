@@ -93,7 +93,11 @@ fun ResumenScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 when (pantallaActual) {
-                    Pantalla.Resumen -> PantallaResumen(mainViewModel, registroViewModel)
+                    Pantalla.Resumen -> PantallaResumen(
+                        mainViewModel = mainViewModel,
+                        registroViewModel = registroViewModel,
+                        onNavegar = navegacionViewModel::navegar
+                    )
                     Pantalla.Clientes -> PantallaClientes()
                     Pantalla.Productos -> PantallaProductos()
                     Pantalla.Pedidos -> PantallaPedidos(
