@@ -23,7 +23,7 @@ class NotificacionPedidoService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val idPedido = intent?.getIntExtra(EXTRA_PEDIDO_ID, ID_INVALIDO) ?: ID_INVALIDO
+        val idPedido = intent?.getIntExtra(IntentsPedido.EXTRA_PEDIDO_ID, ID_INVALIDO) ?: ID_INVALIDO
         if (idPedido == ID_INVALIDO) {
             stopSelf(startId)
             return START_NOT_STICKY
@@ -90,7 +90,6 @@ class NotificacionPedidoService : Service() {
         private const val ID_INVALIDO = -1
         private const val CANAL_ID = "seguimiento_pedidos"
 
-        const val EXTRA_PEDIDO_ID = "extra_pedido_id"
         const val EXTRA_ESTADO = "extra_estado"
         const val EXTRA_CLIENTE = "extra_cliente"
 
@@ -101,7 +100,7 @@ class NotificacionPedidoService : Service() {
             cliente: String
         ): Intent =
             Intent(contexto, NotificacionPedidoService::class.java)
-                .putExtra(EXTRA_PEDIDO_ID, idPedido)
+                .putExtra(IntentsPedido.EXTRA_PEDIDO_ID, idPedido)
                 .putExtra(EXTRA_ESTADO, estado)
                 .putExtra(EXTRA_CLIENTE, cliente)
     }

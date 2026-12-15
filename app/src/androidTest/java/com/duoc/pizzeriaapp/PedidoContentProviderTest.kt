@@ -1,6 +1,7 @@
 package com.duoc.pizzeriaapp
 
 import android.content.ContentUris
+import android.content.ContentValues
 import android.net.Uri
 import android.provider.BaseColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -8,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.duoc.pizzeriaapp.repositorio.RepositorioProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,5 +48,27 @@ class PedidoContentProviderTest {
             assertTrue(cursor.moveToFirst())
             assertEquals(primero.id, cursor.getInt(cursor.getColumnIndexOrThrow(BaseColumns._ID)))
         } ?: throw AssertionError("El provider devolvió null.")
+    }
+
+    @Test
+    fun rechazaOperacionesDeEscritura() {
+        val valores = ContentValues().apply { put("estado", "ENVIADO") }
+
+        assertSoloLectura { contexto.contentResolver.insert(uriPedidos, valores) }
+        assertSoloLectura { contexto.contentResolver.update(uriPedidos, valores, null, null) }
+        assertSoloLectura { contexto.contentResolver.delete(uriPedidos, null, null) }
+    }
+
+    // El binder puede propagar la excepción directa o envuelta; se acepta ambas.
+    private fun assertSoloLectura(operacion: () -> Unit) {
+        try {
+            operacion()
+        } catch (e: Exception) {
+            val esSoloLectura = e is UnsupportedOperationException ||
+                e.cause is UnsupportedOperationException
+            assertTrue("Se esperaba UnsupportedOperationException, fue $e", esSoloLectura)
+            return
+        }
+        fail("La operación de escritura debió lanzar UnsupportedOperationException.")
     }
 }

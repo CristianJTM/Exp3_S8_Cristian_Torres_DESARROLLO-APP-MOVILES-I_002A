@@ -81,15 +81,10 @@ class RegistroViewModel(
     // Valida cada campo por separado y solo registra cuando todo es válido.
     // Devuelve true cuando el cliente se registra (la UI limpia el formulario).
     fun registrarCliente(nombre: String, contacto: String, correo: String, zona: String): Boolean {
-        val nombreValido = validarTextoObligatorio(nombre)
-        val telefonoValido = normalizarTelefono(contacto)
-        val correoValido = validarCorreo(correo)
-        val zonaValida = validarTextoObligatorio(zona)
-
-        _errorNombre.value = if (nombreValido == null) "El nombre es obligatorio." else null
-        _errorContacto.value = if (telefonoValido == null) "Teléfono no válido (ej: +56 9 5555 1111)." else null
-        _errorCorreo.value = if (correoValido == null) "Correo no válido." else null
-        _errorZona.value = if (zonaValida == null) "Selecciona una zona." else null
+        val nombreValido = validarCampoNombre(nombre)
+        val telefonoValido = validarCampoContacto(contacto)
+        val correoValido = validarCampoCorreo(correo)
+        val zonaValida = validarCampoZona(zona)
 
         if (nombreValido == null || telefonoValido == null || correoValido == null || zonaValida == null) {
             return false
@@ -99,6 +94,47 @@ class RegistroViewModel(
         clienteRepositorio.registrar(cliente)
         _mensaje.value = "Cliente registrado: ${cliente.nombre}"
         return true
+    }
+
+    // Validación en vivo: cada campo actualiza su error apenas se edita.
+    fun alCambiarNombre(nombre: String) {
+        validarCampoNombre(nombre)
+    }
+
+    fun alCambiarContacto(contacto: String) {
+        validarCampoContacto(contacto)
+    }
+
+    fun alCambiarCorreo(correo: String) {
+        validarCampoCorreo(correo)
+    }
+
+    fun alCambiarZona(zona: String) {
+        validarCampoZona(zona)
+    }
+
+    private fun validarCampoNombre(nombre: String): String? {
+        val valido = validarTextoObligatorio(nombre)
+        _errorNombre.value = if (valido == null) "El nombre es obligatorio." else null
+        return valido
+    }
+
+    private fun validarCampoContacto(contacto: String): String? {
+        val valido = normalizarTelefono(contacto)
+        _errorContacto.value = if (valido == null) "Teléfono no válido (ej: +56 9 5555 1111)." else null
+        return valido
+    }
+
+    private fun validarCampoCorreo(correo: String): String? {
+        val valido = validarCorreo(correo)
+        _errorCorreo.value = if (valido == null) "Correo no válido." else null
+        return valido
+    }
+
+    private fun validarCampoZona(zona: String): String? {
+        val valido = validarTextoObligatorio(zona)
+        _errorZona.value = if (valido == null) "Selecciona una zona." else null
+        return valido
     }
 
     // Agrega un producto al carrito; si ya existe, suma una unidad.

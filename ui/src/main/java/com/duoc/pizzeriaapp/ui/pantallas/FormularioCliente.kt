@@ -43,7 +43,10 @@ internal fun FormularioCliente(viewModel: RegistroViewModel) {
 
             OutlinedTextField(
                 value = nombre,
-                onValueChange = { nombre = it },
+                onValueChange = {
+                    nombre = it
+                    viewModel.alCambiarNombre(it)
+                },
                 label = { Text("Nombre") },
                 isError = errorNombre != null,
                 supportingText = if (errorNombre != null) ({ Text(errorNombre.orEmpty()) }) else null,
@@ -53,7 +56,10 @@ internal fun FormularioCliente(viewModel: RegistroViewModel) {
             )
             OutlinedTextField(
                 value = contacto,
-                onValueChange = { contacto = it },
+                onValueChange = {
+                    contacto = it
+                    viewModel.alCambiarContacto(it)
+                },
                 label = { Text("Teléfono (+56 9 5555 1111)") },
                 isError = errorContacto != null,
                 supportingText = if (errorContacto != null) ({ Text(errorContacto.orEmpty()) }) else null,
@@ -63,7 +69,10 @@ internal fun FormularioCliente(viewModel: RegistroViewModel) {
             )
             OutlinedTextField(
                 value = correo,
-                onValueChange = { correo = it },
+                onValueChange = {
+                    correo = it
+                    viewModel.alCambiarCorreo(it)
+                },
                 label = { Text("Correo") },
                 isError = errorCorreo != null,
                 supportingText = if (errorCorreo != null) ({ Text(errorCorreo.orEmpty()) }) else null,
@@ -76,7 +85,10 @@ internal fun FormularioCliente(viewModel: RegistroViewModel) {
                 zonas = viewModel.zonas,
                 zona = zona,
                 error = errorZona,
-                onZonaSeleccionada = { zona = it }
+                onZonaSeleccionada = {
+                    zona = it
+                    viewModel.alCambiarZona(it)
+                }
             )
 
             Button(

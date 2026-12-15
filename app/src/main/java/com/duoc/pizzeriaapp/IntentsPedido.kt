@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.duoc.pizzeriaapp.modelo.Pedido
+import java.net.URI
+import java.net.URISyntaxException
 
 // Construcción centralizada de los Intents de pedidos (paso 3 de la pauta).
 // :ui solo avisa qué pedido abrir/compartir; los Intent viven en :app.
@@ -12,10 +14,13 @@ object IntentsPedido {
     private const val ESQUEMA = "pizzeriaapp"
     private const val HOST_CONFIRMACION = "confirmacion"
 
-    // Intent explícito hacia la Activity de seguimiento.
+    // Clave compartida del id de pedido entre Activity, Service e Intents.
+    const val EXTRA_PEDIDO_ID = "extra_pedido_id"
+
+    // Intent explícito hacia la Activity de seguimiento (única fuente).
     fun seguimiento(contexto: Context, idPedido: Int): Intent =
         Intent(contexto, SeguimientoRepartidorActivity::class.java)
-            .putExtra(SeguimientoRepartidorActivity.EXTRA_PEDIDO_ID, idPedido)
+            .putExtra(EXTRA_PEDIDO_ID, idPedido)
 
     // Intent implícito de compartir con hoja de elección del sistema.
     fun compartir(contexto: Context, pedido: Pedido): Intent {
@@ -40,10 +45,25 @@ object IntentsPedido {
         Uri.parse("$ESQUEMA://$HOST_CONFIRMACION/$idPedido")
 
     // Devuelve el id solo si el enlace tiene el esquema y host esperados.
-    fun idDeConfirmacion(uri: Uri?): Int? {
-        if (uri == null || uri.scheme != ESQUEMA || uri.host != HOST_CONFIRMACION) {
+    fun idDeConfirmacion(uri: Uri?): Int? = idDeConfirmacionDesdeTexto(uri?.toString())
+
+    // Lógica pura reutilizable desde tests JVM sin depender de android.net.Uri.
+    internal fun idDeConfirmacionDesdeTexto(uriTexto: String?): Int? {
+        if (uriTexto == null) {
             return null
         }
-        return uri.lastPathSegment?.toIntOrNull()
+        val uri = try {
+            URI(uriTexto)
+        } catch (e: URISyntaxException) {
+            return null
+        }
+        if (uri.scheme != ESQUEMA || uri.host != HOST_CONFIRMACION) {
+            return null
+        }
+        val ultimoSegmento = uri.path.orEmpty()
+            .split('/')
+            .lastOrNull { it.isNotEmpty() }
+            ?: return null
+        return ultimoSegmento.toIntOrNull()
     }
 }

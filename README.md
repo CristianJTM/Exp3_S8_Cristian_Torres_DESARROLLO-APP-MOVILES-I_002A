@@ -262,9 +262,9 @@ unitaria (`.\gradlew.bat test --rerun-tasks`):
 | `:utilidades` | 14 |
 | `:datos` | 16 |
 | `:repositorio` | 8 |
-| `:ui` | 23 |
-| `:app` | 1 |
-| **Total** | **62 / 62, 0 fallos** |
+| `:ui` | 27 |
+| `:app` | 10 |
+| **Total** | **75 / 75, 0 fallos** |
 
 ## Pruebas
 
@@ -278,12 +278,17 @@ unitaria (`.\gradlew.bat test --rerun-tasks`):
   catálogo, registro de pedidos, transición a enviado, lectura por id y el
   provider compartido.
 - `:ui`: `MainViewModelTest`, `RegistroViewModelTest`, `ConsultaViewModelTest`,
-  `ClientesViewModelTest` y `PedidosViewModelTest` usan fakes en memoria
-  (`RepositoriosFake`) que publican `StateFlow`, junto con `MainDispatcherRule` e
-  `InstantTaskExecutorRule`. Se verifica que los ViewModels reaccionan a nuevas
-  emisiones sin llamar a métodos de refresco.
-- `:app` conserva sus pruebas instrumentadas de navegación y progreso y agrega
-  `PedidoContentProviderTest` (lectura del provider por URI y por id); los
+  `ClientesViewModelTest`, `PedidosViewModelTest` y `SeguimientoViewModelTest`
+  usan fakes en memoria (`RepositoriosFake`) que publican `StateFlow`, junto con
+  `MainDispatcherRule` e `InstantTaskExecutorRule`. Se verifica que los
+  ViewModels reaccionan a nuevas emisiones sin llamar a métodos de refresco,
+  que el seguimiento se actualiza por id y que la validación en vivo de
+  `RegistroViewModel` publica y limpia errores por campo.
+- `:app` suma pruebas unitarias JVM (`IntentsPedidoTest` para el parseo del deep
+  link y `NotificacionTransicionesTest` para la regla de notificación) y
+  conserva sus pruebas instrumentadas de navegación y progreso.
+  `PedidoContentProviderTest` cubre la lectura del provider por URI y por id y
+  verifica que `insert`, `update` y `delete` rechacen la escritura; los
   ViewModels del test de progreso se construyen con `RepositorioProvider`.
 
 ## Notas

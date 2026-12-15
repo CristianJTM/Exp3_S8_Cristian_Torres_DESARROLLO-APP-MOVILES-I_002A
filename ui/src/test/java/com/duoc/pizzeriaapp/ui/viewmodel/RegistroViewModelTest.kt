@@ -67,6 +67,31 @@ class RegistroViewModelTest {
     }
 
     @Test
+    fun `validacion en vivo actualiza y limpia errores por campo`() {
+        val viewModel = crearViewModel()
+
+        viewModel.alCambiarNombre("")
+        assertEquals("El nombre es obligatorio.", viewModel.errorNombre.value)
+        viewModel.alCambiarNombre("Ana")
+        assertNull(viewModel.errorNombre.value)
+
+        viewModel.alCambiarContacto("123")
+        assertEquals("Teléfono no válido (ej: +56 9 5555 1111).", viewModel.errorContacto.value)
+        viewModel.alCambiarContacto("+56 9 5555 1111")
+        assertNull(viewModel.errorContacto.value)
+
+        viewModel.alCambiarCorreo("correo")
+        assertEquals("Correo no válido.", viewModel.errorCorreo.value)
+        viewModel.alCambiarCorreo("ana@demo.com")
+        assertNull(viewModel.errorCorreo.value)
+
+        viewModel.alCambiarZona("")
+        assertEquals("Selecciona una zona.", viewModel.errorZona.value)
+        viewModel.alCambiarZona("Centro")
+        assertNull(viewModel.errorZona.value)
+    }
+
+    @Test
     fun `carrito agrega incrementa y aplica el rango en el ViewModel`() {
         val viewModel = crearViewModel()
 
