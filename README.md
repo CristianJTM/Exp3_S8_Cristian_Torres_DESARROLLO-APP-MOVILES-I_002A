@@ -170,8 +170,10 @@ Compose y ViewModels sin `Context` ni `NotificationManager`.
 
 ### Broadcast Receiver: `ConectividadReceiver`
 
-- Escucha `ConnectivityManager.CONNECTIVITY_ACTION` y, si la red activa es
-  Wi-Fi, muestra un `Toast` de “sincronización simulada”.
+- Escucha `ConnectivityManager.CONNECTIVITY_ACTION` y, si hay alguna red
+  Wi-Fi con capacidad de Internet (se revisan todas las redes, no solo la
+  activa, porque con datos móviles activos `activeNetwork` puede apuntar a
+  celular al reconectar), muestra un `Toast` de “sincronización simulada”.
 - Se registra **dinámicamente** en `MainActivity.onStart` con
   `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` y se desregistra
   en `onStop`. Desde API 24 los broadcasts implícitos del sistema no se
@@ -230,17 +232,30 @@ Pizzeria / DatosDemo (:datos)
 
 ## Evidencias
 
-`Capturas_Semana7/`:
+`Capturas_Semana8/`:
 
 | Archivo | Contenido |
 |---|---|
-| `1. Estructura modular del proyecto en Android Studio.png` | Vista Project con los cinco módulos |
-| `2. Paquete repositorio con interfaces e implementaciones.png` | Interfaces, implementaciones y `RepositorioProvider` |
-| `3. ViewModels de la capa ui.png` | `MainViewModel`, `RegistroViewModel`, `ConsultaViewModel`, etc. |
-| `4. Pedidos con Marcar enviado habilitado y deshabilitado.png` | Regla de habilitación delegada en `PedidosViewModel` |
-| `5. Tests unitarios en verde.png` | Ejecución de la suite unitaria |
+| `1. Estructura modular y componentes de la semana 8.png` | Project view: los 5 módulos y los 6 componentes nuevos de `:app` |
+| `2. Pantalla Resumen con logo y saludo.png` | MainActivity: logotipo vectorial, saludo exacto, totales y formularios |
+| `3. Pedidos con acciones Seguimiento y Compartir.png` | Listado con #1001 y #1002 y los botones de Intent |
+| `4. Seguimiento con repartidor asignado.png` | SeguimientoRepartidorActivity: #1002, Valentina Díaz, Norte, 3.0 km, En camino |
+| `5. Seguimiento sin repartidor asignado.png` | #1001 sin repartidor: texto claro con zona de entrega, sin `!!` |
+| `6. Compartir pedido con Intent implicito.png` | `ACTION_SEND` + chooser del sistema |
+| `7. Deep link de confirmacion.png` | `pizzeriaapp://confirmacion/1001` con Toast y seguimiento abierto |
+| `8. Permiso POST_NOTIFICATIONS en runtime.png` | Diálogo del sistema al marcar enviado (API 33+) |
+| `9. Notificacion de pedido enviado.png` | Notificación “Pedido #1002: Enviado” en el panel del sistema |
+| `10. Notificacion abre el seguimiento.png` | `PendingIntent` abre el seguimiento de #1002 en Enviado |
+| `11. Broadcast receiver Wi-Fi en accion.png` | Toast “Wi-Fi conectado: pedidos sincronizados (simulado)” |
+| `12. Content Provider y pruebas instrumentadas en verde.png` | `:app:connectedDebugAndroidTest` sobre `Pixel_4(AVD)` con `BUILD SUCCESSFUL` |
+| `13. Tests unitarios.png` | `test --rerun-tasks`: tareas `test` de los 5 módulos y `BUILD SUCCESSFUL` |
+| `14. Manifest con permisos.png` | `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE` y permiso propio `LEER_PEDIDOS` |
+| `15. Deep link.png` | `MainActivity` con `launchMode="singleTop"` e intent-filter VIEW/DEFAULT/BROWSABLE para `pizzeriaapp://confirmacion/{id}` |
+| `16. Manifest con activity, service y provider.png` | `SeguimientoRepartidorActivity exported="false"`, `<service>` y `<provider exported="true" readPermission=...>` |
 
-Totales de la suite unitaria (`.\gradlew.bat test --rerun-tasks`):
+Capturadas en emulador Pixel 4 con API 37 (Android 16/17 preview), incluida la
+ejecución de `connectedDebugAndroidTest` en verde. Los totales de la suite
+unitaria (`.\gradlew.bat test --rerun-tasks`):
 
 | Módulo | Tests |
 |---|---|
@@ -250,11 +265,6 @@ Totales de la suite unitaria (`.\gradlew.bat test --rerun-tasks`):
 | `:ui` | 23 |
 | `:app` | 1 |
 | **Total** | **62 / 62, 0 fallos** |
-
-Pendiente de captura manual (requiere emulador): pantalla Resumen con el nuevo
-logo, seguimiento del repartidor, notificación de cambio de estado, Toast de
-conectividad Wi-Fi, deep link de confirmación y ejecución de
-`connectedDebugAndroidTest`.
 
 ## Pruebas
 
