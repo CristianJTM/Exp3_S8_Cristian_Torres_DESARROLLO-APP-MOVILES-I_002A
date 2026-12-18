@@ -1,5 +1,6 @@
 package com.duoc.pizzeriaapp
 
+import com.duoc.pizzeriaapp.intents.IntentsPedido
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

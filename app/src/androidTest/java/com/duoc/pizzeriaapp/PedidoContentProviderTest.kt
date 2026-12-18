@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.BaseColumns
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.duoc.pizzeriaapp.providers.PedidoContentProvider
 import com.duoc.pizzeriaapp.repositorio.RepositorioProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,6 +52,32 @@ class PedidoContentProviderTest {
     }
 
     @Test
+    fun rechazaColumnasNoPermitidas() {
+        assertConsultaInvalida {
+            contexto.contentResolver.query(
+                uriPedidos,
+                arrayOf(BaseColumns._ID, "columna_invalida"),
+                null,
+                null,
+                null
+            )
+        }
+    }
+
+    @Test
+    fun rechazaParametrosDeConsultaNoSoportados() {
+        assertConsultaInvalida {
+            contexto.contentResolver.query(uriPedidos, null, "estado = ?", arrayOf("ENVIADO"), null)
+        }
+        assertConsultaInvalida {
+            contexto.contentResolver.query(uriPedidos, null, null, arrayOf("x"), null)
+        }
+        assertConsultaInvalida {
+            contexto.contentResolver.query(uriPedidos, null, null, null, "cliente ASC")
+        }
+    }
+
+    @Test
     fun rechazaOperacionesDeEscritura() {
         val valores = ContentValues().apply { put("estado", "ENVIADO") }
 
@@ -60,6 +87,18 @@ class PedidoContentProviderTest {
     }
 
     // El binder puede propagar la excepción directa o envuelta; se acepta ambas.
+    private fun assertConsultaInvalida(operacion: () -> Unit) {
+        try {
+            operacion()
+        } catch (e: Exception) {
+            val esInvalida = e is IllegalArgumentException ||
+                e.cause is IllegalArgumentException
+            assertTrue("Se esperaba IllegalArgumentException, fue $e", esInvalida)
+            return
+        }
+        fail("La consulta inválida debió lanzar IllegalArgumentException.")
+    }
+
     private fun assertSoloLectura(operacion: () -> Unit) {
         try {
             operacion()

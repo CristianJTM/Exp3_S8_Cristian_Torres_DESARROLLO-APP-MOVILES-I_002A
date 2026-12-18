@@ -1,5 +1,6 @@
 package com.duoc.pizzeriaapp
 
+import com.duoc.pizzeriaapp.activities.MainActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule

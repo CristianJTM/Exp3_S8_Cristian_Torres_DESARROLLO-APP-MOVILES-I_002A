@@ -1,9 +1,10 @@
-package com.duoc.pizzeriaapp
+package com.duoc.pizzeriaapp.activities
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.duoc.pizzeriaapp.intents.IntentsPedido
 import com.duoc.pizzeriaapp.ui.pantallas.PantallaSeguimientoRepartidor
 import com.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 

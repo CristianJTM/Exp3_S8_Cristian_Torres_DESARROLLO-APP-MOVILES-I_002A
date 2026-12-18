@@ -1,6 +1,7 @@
 package com.duoc.pizzeriaapp
 
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
+import com.duoc.pizzeriaapp.notifications.requiereNotificacion
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

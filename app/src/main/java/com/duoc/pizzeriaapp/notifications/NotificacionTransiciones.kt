@@ -1,4 +1,4 @@
-package com.duoc.pizzeriaapp
+package com.duoc.pizzeriaapp.notifications
 
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 

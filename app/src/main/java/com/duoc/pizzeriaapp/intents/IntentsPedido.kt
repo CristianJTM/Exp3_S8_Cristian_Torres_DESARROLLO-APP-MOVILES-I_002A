@@ -1,8 +1,9 @@
-package com.duoc.pizzeriaapp
+package com.duoc.pizzeriaapp.intents
 
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.duoc.pizzeriaapp.activities.SeguimientoRepartidorActivity
 import com.duoc.pizzeriaapp.modelo.Pedido
 import java.net.URI
 import java.net.URISyntaxException

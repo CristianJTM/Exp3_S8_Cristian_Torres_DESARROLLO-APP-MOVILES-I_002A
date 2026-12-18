@@ -1,4 +1,4 @@
-package com.duoc.pizzeriaapp
+package com.duoc.pizzeriaapp.providers
 
 import android.content.ContentProvider
 import android.content.ContentUris
@@ -32,6 +32,13 @@ class PedidoContentProvider : ContentProvider() {
         sortOrder: String?
     ): Cursor {
         val columnas = projection ?: COLUMNAS
+        // Contrato estricto: solo columnas conocidas y sin filtros/orden.
+        require(columnas.all { it in COLUMNAS }) {
+            "Columnas no permitidas"
+        }
+        require(selection == null && selectionArgs == null && sortOrder == null) {
+            "Parámetros no soportados"
+        }
         // Acceso único a pedidos: nunca se instancia otro repositorio.
         val repositorio = RepositorioProvider.pedidos
         val pedidos: List<Pedido> = when (matcher.match(uri)) {
