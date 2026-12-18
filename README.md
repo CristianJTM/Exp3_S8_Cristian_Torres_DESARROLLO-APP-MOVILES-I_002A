@@ -2,8 +2,8 @@
 
 Aplicación Android (Kotlin + Jetpack Compose) de la **Semana 8**: integración de
 componentes fundamentales de Android (Activity, Service, Content Provider,
-Broadcast Receiver) e Intents sobre la arquitectura **MVVM** con repositorios
-reactivos de la semana 7.
+conectividad vía `NetworkCallback` y notificaciones con WorkManager) e Intents
+sobre la arquitectura **MVVM** con repositorios reactivos de la semana 7.
 
 ## Estado
 
@@ -11,12 +11,19 @@ Semana 8: se agrega funcionalidad nueva sin desarmar la arquitectura previa.
 Se conservan la navegación interna de la semana 6 (NavegacionViewModel +
 AnimatedVisibility) y la capa de repositorios de la semana 7; se suman una
 segunda Activity real, un Service de notificación, un Content Provider de solo
-lectura, un Broadcast Receiver de conectividad registrado en runtime y los tres
-tipos de Intent (explícito, implícito y deep link).
+lectura, conectividad en tiempo real y los tres tipos de Intent (explícito,
+implícito y deep link).
 
 Como evolución posterior a la entrega, los repositorios exponen su estado con
 `StateFlow` y los ViewModels lo observan: se eliminaron los refrescos manuales
 (`actualizar()`) y el callback `alCambiarDatos`.
+
+Tras la retroalimentación de la semana 8 se aplicaron mejoras de robustez:
+el Content Provider valida columnas y parámetros de consulta, la detección de
+conectividad migró de `BroadcastReceiver` a `ConnectivityManager.NetworkCallback`,
+las notificaciones se coordinan a nivel de aplicación (Service en primer plano
+y WorkManager en segundo plano) y los componentes nativos de `:app` se
+reorganizaron en paquetes por responsabilidad.
 
 ## Patrón MVVM aplicado
 
@@ -30,7 +37,7 @@ Como evolución posterior a la entrega, los repositorios exponen su estado con
 
 ```
 PizzeriaApp/
-├── app/          # :app — host de la app + componentes Android (Activities, Service, Provider, Receiver, Intents)
+├── app/          # :app — host + componentes Android (Activities, Services, Providers, Connectivity, Intents, Notifications)
 ├── utilidades/   # :utilidades — Kotlin/JVM puro
 ├── datos/        # :datos — Kotlin/JVM puro (entidades + lógica de negocio)
 ├── repositorio/  # :repositorio — Kotlin/JVM puro (interfaces + implementaciones)
@@ -122,6 +129,19 @@ Todo el código dependiente del framework vive en `:app`
 (`app/src/main/java/com/duoc/pizzeriaapp/`); `:ui` solo expone pantallas
 Compose y ViewModels sin `Context` ni `NotificationManager`.
 
+Estructura de `:app` por responsabilidad:
+
+```text
+app/src/main/java/com/duoc/pizzeriaapp/
+├── PizzeriaApp.kt              # Application: coordinador de notificaciones
+├── activities/                 # MainActivity y SeguimientoRepartidorActivity
+├── connectivity/               # ConectividadMonitor (NetworkCallback)
+├── intents/                    # IntentsPedido (explícito, implícito y deep link)
+├── notifications/              # coordinador, notificador, transiciones y Worker
+├── providers/                  # PedidoContentProvider
+└── services/                   # NotificacionPedidoService
+```
+
 ### Activity: `SeguimientoRepartidorActivity`
 
 - Segunda Activity real, `exported="false"`, `ComponentActivity` + `setContent`
@@ -135,20 +155,26 @@ Compose y ViewModels sin `Context` ni `NotificationManager`.
   y que la distancia se conoce al despachar: nunca usa `!!`.
 - La navegación interna de Resumen/Clientes/Productos/Pedidos sigue intacta.
 
-### Service: `NotificacionPedidoService`
+### Service y notificaciones: `NotificacionPedidoService`
 
-- `Service` normal y corto: crea el canal `seguimiento_pedidos` (API 26+),
-  publica una notificación y llama `stopSelf(startId)`; `START_NOT_STICKY`.
-- La notificación abre `SeguimientoRepartidorActivity` con un `PendingIntent`
-  explícito (`FLAG_IMMUTABLE`) e id de pedido como id de notificación.
-- **Quién lo dispara:** `MainActivity` observa
-  `RepositorioProvider.pedidos.pedidos` con `lifecycleScope` +
-  `repeatOnLifecycle(STARTED)`. La primera emisión siembra el estado previo y no
-  notifica; las transiciones a `EN_CAMINO` o `ENVIADO` arrancan el Service. Los
-  ViewModels siguen sin conocer `Context`.
-- `POST_NOTIFICATIONS` se solicita en el momento de la transición (no en
-  `onCreate`); si se concede, se arranca el Service pendiente. En API < 33 no
-  aplica.
+- `PizzeriaApp` (`Application`) crea un `NotificacionPedidoCoordinador` con
+  alcance de proceso que observa `RepositorioProvider.pedidos.pedidos`, por lo
+  que ya no depende de que `MainActivity` esté visible. La primera emisión
+  siembra el estado previo y no notifica; las transiciones a `EN_CAMINO` o
+  `ENVIADO` disparan el aviso. Los ViewModels siguen sin conocer `Context`.
+- En **primer plano**, el coordinador arranca `NotificacionPedidoService`
+  (`Service` corto), que publica la notificación mediante `NotificadorPedido` y
+  llama `stopSelf(startId)`; `START_NOT_STICKY`.
+- En **segundo plano**, o si el Service no puede iniciar por restricciones de
+  Android 8+/12+, encola `NotificacionPedidoWorker` con WorkManager. WorkManager
+  persiste la solicitud de trabajo y publica la notificación sin depender del
+  ciclo de vida de la Activity.
+- `NotificadorPedido` centraliza el canal `seguimiento_pedidos` (API 26+), el
+  `PendingIntent` explícito (`FLAG_IMMUTABLE`) hacia
+  `SeguimientoRepartidorActivity` y la comprobación de `POST_NOTIFICATIONS`.
+- `POST_NOTIFICATIONS` se solicita en runtime (API 33+) cuando el coordinador
+  deja un aviso pendiente; `MainActivity` recoge ese estado y, al concederlo,
+  el coordinador continúa con la publicación. En API < 33 no aplica.
 
 ### Content Provider: `PedidoContentProvider`
 
@@ -160,25 +186,27 @@ Compose y ViewModels sin `Context` ni `NotificationManager`.
   `RepositorioProvider.pedidos.pedidos.value` (sin base de datos nueva y sin
   instanciar otro repositorio).
 - `insert`/`update`/`delete` lanzan `UnsupportedOperationException`.
+- `query` valida el contrato: rechaza columnas fuera de `COLUMNAS` y parámetros
+  no soportados (`selection`, `selectionArgs`, `sortOrder`) con
+  `IllegalArgumentException`.
 - Manifest: `exported="true"` + `readPermission` apuntando al permiso propio
   `com.duoc.pizzeriaapp.permission.LEER_PEDIDOS` (`protectionLevel="normal"`).
   No se declara `writePermission`.
 - `PedidoContentProviderTest` (instrumentada) consulta el provider desde el
-  mismo uid de la app. **Nota:** `adb shell content query` corre como usuario
-  `shell`, que no posee el permiso `normal`, por lo que esa vía externa será
-  rechazada; la evidencia se obtiene con el test o desde la propia app.
+  mismo uid de la app, verifica columnas/parámetros inválidos y que las
+  operaciones de escritura sean rechazadas. **Nota:** `adb shell content query`
+  corre como usuario `shell`, que no posee el permiso `normal`, por lo que esa
+  vía externa será rechazada; la evidencia se obtiene con el test o desde la
+  propia app.
 
-### Broadcast Receiver: `ConectividadReceiver`
+### Conectividad: `ConectividadMonitor` (`NetworkCallback`)
 
-- Escucha `ConnectivityManager.CONNECTIVITY_ACTION` y, si hay alguna red
-  Wi-Fi con capacidad de Internet (se revisan todas las redes, no solo la
-  activa, porque con datos móviles activos `activeNetwork` puede apuntar a
-  celular al reconectar), muestra un `Toast` de “sincronización simulada”.
-- Se registra **dinámicamente** en `MainActivity.onStart` con
-  `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)` y se desregistra
-  en `onStop`. Desde API 24 los broadcasts implícitos del sistema no se
-  entregan a receptores declarados en el Manifest, por eso no hay `<receiver>`
-  estático; el `IntentFilter` se usa en runtime.
+- Reemplaza al `BroadcastReceiver` de conectividad: registra un
+  `ConnectivityManager.NetworkCallback` por defecto en `MainActivity.onStart`
+  y lo libera en `onStop`.
+- Detecta el transporte `TRANSPORT_WIFI` con `NET_CAPABILITY_INTERNET` y avisa
+  solo en la transición de “sin Wi-Fi” a “Wi-Fi con Internet”, mostrando el
+  `Toast` de “sincronización simulada”. Se apoya en `ACCESS_NETWORK_STATE`.
 
 ### Intents (Paso 3)
 
@@ -246,7 +274,7 @@ Pizzeria / DatosDemo (:datos)
 | `8. Permiso POST_NOTIFICATIONS en runtime.png` | Diálogo del sistema al marcar enviado (API 33+) |
 | `9. Notificacion de pedido enviado.png` | Notificación “Pedido #1002: Enviado” en el panel del sistema |
 | `10. Notificacion abre el seguimiento.png` | `PendingIntent` abre el seguimiento de #1002 en Enviado |
-| `11. Broadcast receiver Wi-Fi en accion.png` | Toast “Wi-Fi conectado: pedidos sincronizados (simulado)” |
+| `11. Broadcast receiver Wi-Fi en accion.png` | Toast “Wi-Fi conectado: pedidos sincronizados (simulado)” (captura original; hoy lo dispara `ConectividadMonitor` con `NetworkCallback`) |
 | `12. Content Provider y pruebas instrumentadas en verde.png` | `:app:connectedDebugAndroidTest` sobre `Pixel_4(AVD)` con `BUILD SUCCESSFUL` |
 | `13. Tests unitarios.png` | `test --rerun-tasks`: tareas `test` de los 5 módulos y `BUILD SUCCESSFUL` |
 | `14. Manifest con permisos.png` | `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE` y permiso propio `LEER_PEDIDOS` |
@@ -269,7 +297,7 @@ unitaria (`.\gradlew.bat test --rerun-tasks`):
 ## Pruebas
 
 ```
-./gradlew test                        # unitarias JVM (:utilidades, :datos, :repositorio, :ui)
+./gradlew test                        # unitarias JVM (:utilidades, :datos, :repositorio, :ui, :app)
 ./gradlew :app:compileDebugAndroidTestKotlin
 ./gradlew connectedDebugAndroidTest   # instrumentadas (:app, requiere emulador)
 ```
@@ -287,9 +315,10 @@ unitaria (`.\gradlew.bat test --rerun-tasks`):
 - `:app` suma pruebas unitarias JVM (`IntentsPedidoTest` para el parseo del deep
   link y `NotificacionTransicionesTest` para la regla de notificación) y
   conserva sus pruebas instrumentadas de navegación y progreso.
-  `PedidoContentProviderTest` cubre la lectura del provider por URI y por id y
-  verifica que `insert`, `update` y `delete` rechacen la escritura; los
-  ViewModels del test de progreso se construyen con `RepositorioProvider`.
+  `PedidoContentProviderTest` cubre la lectura del provider por URI y por id,
+  rechaza columnas/parámetros inválidos y verifica que `insert`, `update` y
+  `delete` rechacen la escritura; los ViewModels del test de progreso se
+  construyen con `RepositorioProvider`.
 
 ## Notas
 
@@ -297,7 +326,14 @@ unitaria (`.\gradlew.bat test --rerun-tasks`):
   accedida solo a través de `:repositorio` (fuera de `:datos`). El segundo pedido
   demo queda `EN_CAMINO` con repartidor usando la API de dominio existente.
 - Permisos nuevos: `POST_NOTIFICATIONS` (runtime en API 33+) y
-  `ACCESS_NETWORK_STATE` (receiver de conectividad). El permiso propio
+  `ACCESS_NETWORK_STATE` (`NetworkCallback` de conectividad). El permiso propio
   `com.duoc.pizzeriaapp.permission.LEER_PEDIDOS` protege el Content Provider.
+- Dependencias nuevas en `:app`: `androidx.work:work-runtime-ktx` (avisos en
+  segundo plano) y `androidx.lifecycle:lifecycle-process` (estado de primer
+  plano). WorkManager persiste las solicitudes de aviso; los pedidos de
+  demostración siguen en memoria en `:datos` como en el alcance original.
 - Se requiere API 26+ en ejecución por `java.time.LocalDate` (`:app` aplica
   desugaring para API 24/25) — sin cambios respecto a semanas anteriores.
+- Las capturas 1, 11 y 16 de `Capturas_Semana8/` corresponden a la entrega
+  original; tras reorganizar paquetes y migrar a `NetworkCallback` conviene
+  retomarlas para la evidencia final.
