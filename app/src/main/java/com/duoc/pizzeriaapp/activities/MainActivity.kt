@@ -19,7 +19,7 @@ import com.duoc.pizzeriaapp.connectivity.ConectividadMonitor
 import com.duoc.pizzeriaapp.intents.IntentsPedido
 import com.duoc.pizzeriaapp.notifications.NotificacionPedidoCoordinador
 import com.duoc.pizzeriaapp.repositorio.RepositorioProvider
-import com.duoc.pizzeriaapp.ui.ResumenScreen
+import com.duoc.pizzeriaapp.ui.AppPizzeria
 import com.duoc.pizzeriaapp.ui.theme.PizzeriaAppTheme
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             PizzeriaAppTheme {
-                ResumenScreen(
+                AppPizzeria(
                     onVerSeguimiento = { idPedido ->
                         startActivity(IntentsPedido.seguimiento(this, idPedido))
                     },

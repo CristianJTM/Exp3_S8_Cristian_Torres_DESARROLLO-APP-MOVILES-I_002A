@@ -16,6 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,7 +62,8 @@ fun ResumenScreen(
         PedidosViewModel(RepositorioProvider.pedidos)
     },
     onVerSeguimiento: (Int) -> Unit = {},
-    onCompartir: (Pedido) -> Unit = {}
+    onCompartir: (Pedido) -> Unit = {},
+    onCerrarSesion: (() -> Unit)? = null
 ) {
     val pantallaActual by navegacionViewModel.pantallaActual.observeAsState(Pantalla.Resumen)
     val isLoading by navegacionViewModel.isLoading.observeAsState(true)
@@ -75,6 +77,11 @@ fun ResumenScreen(
                     Text(if (isLoading) pantallaEnCarga.titulo else pantallaActual.titulo)
                 },
                 actions = {
+                    if (onCerrarSesion != null) {
+                        TextButton(onClick = onCerrarSesion) {
+                            Text("Salir")
+                        }
+                    }
                     MenuNavegacion(onSeleccionar = navegacionViewModel::navegar)
                 }
             )

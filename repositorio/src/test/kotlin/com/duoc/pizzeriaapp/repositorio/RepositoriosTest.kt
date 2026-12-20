@@ -2,6 +2,7 @@ package com.duoc.pizzeriaapp.repositorio
 
 import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
+import com.duoc.pizzeriaapp.modelo.Empleado
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.servicio.Catalogo
@@ -121,6 +122,31 @@ class RepositoriosTest {
         val registrado = requireNotNull(pedido)
         assertEquals(registrado.id, repositorio.obtenerPorId(registrado.id)?.id)
         assertNull(repositorio.obtenerPorId(registrado.id + 1))
+    }
+
+    @Test
+    fun `empleado repositorio autentica y restablece contrasena`() {
+        val pizzeria = crearPizzeria()
+        pizzeria.registrarEmpleado(
+            Empleado(
+                nombre = "Administrador",
+                usuario = "admin",
+                contrasena = "admin123",
+                preguntaSeguridad = "¿Mascota?",
+                respuestaSeguridad = "Firulais"
+            )
+        )
+        val repositorio = PizzeriaEmpleadoRepositorio(pizzeria)
+
+        assertNotNull(repositorio.autenticar(" Admin ", "admin123"))
+        assertNull(repositorio.autenticar("admin", "incorrecta"))
+        assertNull(repositorio.autenticar("inexistente", "admin123"))
+        assertEquals("admin", repositorio.obtenerPorUsuario("ADMIN")?.usuario)
+
+        assertTrue(repositorio.restablecerContrasena("admin", "nuevaClave"))
+        assertNull(repositorio.autenticar("admin", "admin123"))
+        assertNotNull(repositorio.autenticar("admin", "nuevaClave"))
+        assertFalse(repositorio.restablecerContrasena("inexistente", "x"))
     }
 
     @Test

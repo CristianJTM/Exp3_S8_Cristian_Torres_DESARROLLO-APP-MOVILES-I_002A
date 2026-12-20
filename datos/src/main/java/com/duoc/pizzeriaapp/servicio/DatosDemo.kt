@@ -3,6 +3,7 @@ package com.duoc.pizzeriaapp.servicio
 import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
 import com.duoc.pizzeriaapp.modelo.ComboPromocionable
+import com.duoc.pizzeriaapp.modelo.Empleado
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pizza
@@ -86,6 +87,17 @@ object DatosDemo {
         if (pedidoEnCamino != null && pedidoEnCamino.cambiarEstado(EstadoPedido.LISTO)) {
             pizzeria.asignarRepartidor(pedidoEnCamino)
         }
+
+        // Empleado demo para el login y la recuperación por pregunta de seguridad.
+        pizzeria.registrarEmpleado(
+            Empleado(
+                nombre = "Administrador",
+                usuario = "admin",
+                contrasena = "admin123",
+                preguntaSeguridad = "¿Cuál es el nombre de tu primera mascota?",
+                respuestaSeguridad = "Firulais"
+            )
+        )
 
         return pizzeria
     }

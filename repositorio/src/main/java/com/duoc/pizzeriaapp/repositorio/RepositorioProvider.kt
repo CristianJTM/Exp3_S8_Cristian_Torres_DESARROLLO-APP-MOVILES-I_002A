@@ -3,7 +3,7 @@ package com.duoc.pizzeriaapp.repositorio
 import com.duoc.pizzeriaapp.servicio.DatosDemo
 import com.duoc.pizzeriaapp.servicio.Pizzeria
 
-// Punto de ensamblado manual: expone las tres implementaciones tipadas por
+// Punto de ensamblado manual: expone las cuatro implementaciones tipadas por
 // interfaz y compartiendo la misma Pizzeria.
 object RepositorioProvider {
 
@@ -12,4 +12,5 @@ object RepositorioProvider {
     val clientes: ClienteRepositorio = PizzeriaClienteRepositorio(pizzeria)
     val productos: ProductoRepositorio = PizzeriaProductoRepositorio(pizzeria)
     val pedidos: PedidoRepositorio = PizzeriaPedidoRepositorio(pizzeria)
+    val empleados: EmpleadoRepositorio = PizzeriaEmpleadoRepositorio(pizzeria)
 }

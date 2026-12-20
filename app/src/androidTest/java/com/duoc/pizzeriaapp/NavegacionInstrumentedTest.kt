@@ -4,6 +4,7 @@ import com.duoc.pizzeriaapp.activities.MainActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,8 +25,25 @@ class NavegacionInstrumentedTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
 
+    // La app abre en el login; se ingresa con el empleado demo antes de navegar.
+    private fun iniciarSesionDemo() {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("campoUsuario").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("campoUsuario").performTextInput("admin")
+        composeRule.onNodeWithTag("campoContrasena").performTextInput("admin123")
+        composeRule.onNodeWithTag("botonIngresar").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithContentDescription("Abrir menú").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithTag("campoContacto").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun elMenuNavegaAClientes() {
+        iniciarSesionDemo()
         composeRule.onNodeWithContentDescription("Abrir menú").performClick()
 
         // Las 4 opciones del menú (Resumen coincide con el titulo, se omiten duplicados).
@@ -44,6 +62,7 @@ class NavegacionInstrumentedTest {
 
     @Test
     fun elFormularioMuestraErrorPorCampoYConservaDatos() {
+        iniciarSesionDemo()
         // Espera a que termine la carga inicial y aparezca el formulario.
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodesWithTag("campoContacto").fetchSemanticsNodes().isNotEmpty()

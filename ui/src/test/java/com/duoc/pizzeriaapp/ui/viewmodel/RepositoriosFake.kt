@@ -1,13 +1,16 @@
 package com.duoc.pizzeriaapp.ui.viewmodel
 
 import com.duoc.pizzeriaapp.modelo.Cliente
+import com.duoc.pizzeriaapp.modelo.Empleado
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pedido
 import com.duoc.pizzeriaapp.modelo.Producto
 import com.duoc.pizzeriaapp.repositorio.ClienteRepositorio
+import com.duoc.pizzeriaapp.repositorio.EmpleadoRepositorio
 import com.duoc.pizzeriaapp.repositorio.PedidoRepositorio
 import com.duoc.pizzeriaapp.repositorio.ProductoRepositorio
+import com.duoc.pizzeriaapp.utils.normalizarUsuario
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,5 +99,29 @@ class PedidoRepositorioFake(
             repartidor = pedido.repartidor,
             fecha = pedido.fecha
         )
+    }
+}
+
+// Fake en memoria del personal autorizado para los tests de autenticación.
+class EmpleadoRepositorioFake(
+    iniciales: List<Empleado> = emptyList()
+) : EmpleadoRepositorio {
+
+    private val empleadosInternos: MutableList<Empleado> = iniciales.toMutableList()
+
+    override fun autenticar(usuario: String, contrasena: String): Empleado? {
+        val empleado = obtenerPorUsuario(usuario) ?: return null
+        return if (empleado.verificarContrasena(contrasena)) empleado else null
+    }
+
+    override fun obtenerPorUsuario(usuario: String): Empleado? {
+        val normalizado = normalizarUsuario(usuario)
+        return empleadosInternos.firstOrNull { it.usuario == normalizado }
+    }
+
+    override fun restablecerContrasena(usuario: String, nuevaContrasena: String): Boolean {
+        val empleado = obtenerPorUsuario(usuario) ?: return false
+        empleado.restablecerContrasena(nuevaContrasena)
+        return true
     }
 }

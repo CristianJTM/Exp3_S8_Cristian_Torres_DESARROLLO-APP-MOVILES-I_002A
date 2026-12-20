@@ -1,6 +1,7 @@
 package com.duoc.pizzeriaapp.servicio
 
 import com.duoc.pizzeriaapp.modelo.Cliente
+import com.duoc.pizzeriaapp.modelo.Empleado
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pedido
@@ -9,6 +10,7 @@ import com.duoc.pizzeriaapp.modelo.Repartidor
 import com.duoc.pizzeriaapp.datos.detallarProducto
 import com.duoc.pizzeriaapp.utils.SecuenciaPedidos
 import com.duoc.pizzeriaapp.utils.formatearMonto
+import com.duoc.pizzeriaapp.utils.normalizarUsuario
 import java.time.LocalDate
 
 class Pizzeria(
@@ -18,6 +20,7 @@ class Pizzeria(
 ) {
     private val pedidos: MutableList<Pedido> = mutableListOf()
     private val clientes: MutableList<Cliente> = mutableListOf()
+    private val empleados: MutableList<Empleado> = mutableListOf()
 
     fun catalogoComoTexto(): String = buildString {
         appendLine("=== CATÁLOGO DE PIZZAS ===")
@@ -35,6 +38,30 @@ class Pizzeria(
 
         clientes.add(cliente)
         return cliente
+    }
+
+    // Personal autorizado: se deduplica por usuario normalizado.
+    fun registrarEmpleado(empleado: Empleado): Empleado {
+        val existente: Empleado? = obtenerEmpleadoPorUsuario(empleado.usuario)
+        if (existente != null) {
+            return existente
+        }
+
+        empleados.add(empleado)
+        return empleado
+    }
+
+    fun listarEmpleados(): List<Empleado> = empleados.toList()
+
+    fun obtenerEmpleadoPorUsuario(usuario: String): Empleado? {
+        val normalizado: String = normalizarUsuario(usuario)
+        return empleados.firstOrNull { it.usuario == normalizado }
+    }
+
+    fun restablecerContrasenaEmpleado(usuario: String, nuevaContrasena: String): Boolean {
+        val empleado: Empleado = obtenerEmpleadoPorUsuario(usuario) ?: return false
+        empleado.restablecerContrasena(nuevaContrasena)
+        return true
     }
 
     // Devuelve null cuando no se pudo registrar; el motivo se consulta con verificarDisponibilidad.

@@ -2,6 +2,7 @@ package com.duoc.pizzeriaapp.servicio
 
 import com.duoc.pizzeriaapp.modelo.Bebida
 import com.duoc.pizzeriaapp.modelo.Cliente
+import com.duoc.pizzeriaapp.modelo.Empleado
 import com.duoc.pizzeriaapp.modelo.EstadoPedido
 import com.duoc.pizzeriaapp.modelo.ItemPedido
 import com.duoc.pizzeriaapp.modelo.Pedido
@@ -91,6 +92,32 @@ class PizzeriaTest {
 
         assertTrue(pizzeria.marcarEnviado(pedido))
         assertEquals(EstadoPedido.ENVIADO, pedido.estado)
+    }
+
+    @Test
+    fun `registra empleado sin duplicar por usuario y restablece contrasena`() {
+        val pizzeria = crearPizzeria()
+        val empleado = Empleado(
+            nombre = "Administrador",
+            usuario = "admin",
+            contrasena = "admin123",
+            preguntaSeguridad = "¿Mascota?",
+            respuestaSeguridad = "Firulais"
+        )
+
+        val registrado = pizzeria.registrarEmpleado(empleado)
+        val duplicado = pizzeria.registrarEmpleado(
+            Empleado("Otro", " ADMIN ", "otra", "¿Mascota?", "Firulais")
+        )
+
+        assertTrue(registrado === empleado)
+        assertTrue(duplicado === empleado)
+        assertEquals(1, pizzeria.listarEmpleados().size)
+        assertTrue(pizzeria.obtenerEmpleadoPorUsuario("  AdMiN ") === empleado)
+        assertTrue(pizzeria.restablecerContrasenaEmpleado("admin", "nueva123"))
+        assertFalse(empleado.verificarContrasena("admin123"))
+        assertTrue(empleado.verificarContrasena("nueva123"))
+        assertFalse(pizzeria.restablecerContrasenaEmpleado("inexistente", "x"))
     }
 
     @Test
