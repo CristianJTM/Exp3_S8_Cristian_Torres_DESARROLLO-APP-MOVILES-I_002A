@@ -123,6 +123,62 @@ class PizzeriaTest {
     }
 
     @Test
+    fun `un pedido en preparacion se puede cancelar y queda terminal`() {
+        val pizzeria = crearPizzeria()
+        val pedido = registrarPedidoDemo(pizzeria)
+
+        assertTrue(pedido.puedeCancelarse())
+        assertTrue(pizzeria.cancelarPedido(pedido))
+        assertEquals(EstadoPedido.CANCELADO, pedido.estado)
+        assertFalse(pedido.puedeCancelarse())
+        assertFalse(pizzeria.cancelarPedido(pedido))
+        assertFalse(pedido.cambiarEstado(EstadoPedido.LISTO))
+        assertFalse(pedido.cambiarEstado(EstadoPedido.ENVIADO))
+    }
+
+    @Test
+    fun `un pedido enviado no se puede cancelar`() {
+        val pizzeria = crearPizzeria()
+        val pedido = registrarPedidoDemo(pizzeria)
+        assertTrue(pizzeria.marcarEnviado(pedido))
+
+        assertFalse(pedido.puedeCancelarse())
+        assertFalse(pizzeria.cancelarPedido(pedido))
+        assertEquals(EstadoPedido.ENVIADO, pedido.estado)
+    }
+
+    @Test
+    fun `un pedido listo o en camino se puede cancelar`() {
+        val pizzeria = crearPizzeria()
+        val listo = registrarPedidoDemo(pizzeria)
+        assertTrue(listo.cambiarEstado(EstadoPedido.LISTO))
+        assertTrue(listo.puedeCancelarse())
+        assertTrue(pizzeria.cancelarPedido(listo))
+
+        val enCamino = registrarPedidoDemo(pizzeria)
+        assertTrue(enCamino.cambiarEstado(EstadoPedido.LISTO))
+        enCamino.asignarRepartidor(Repartidor("Camila", "+56 9 1111 1111", "Centro", 1.2))
+        assertTrue(enCamino.cambiarEstado(EstadoPedido.EN_CAMINO))
+        assertTrue(enCamino.puedeCancelarse())
+        assertTrue(pizzeria.cancelarPedido(enCamino))
+        assertEquals(EstadoPedido.CANCELADO, enCamino.estado)
+    }
+
+    @Test
+    fun `combinar con un pedido cancelado conserva CANCELADO`() {
+        val pizzeria = crearPizzeria()
+        val cancelado = registrarPedidoDemo(pizzeria)
+        assertTrue(pizzeria.cancelarPedido(cancelado))
+        val normal = registrarPedidoDemo(pizzeria)
+
+        val combinado = cancelado + normal
+        val inverso = normal + cancelado
+
+        assertEquals(EstadoPedido.CANCELADO, combinado?.estado)
+        assertEquals(EstadoPedido.CANCELADO, inverso?.estado)
+    }
+
+    @Test
     fun `registra empleado sin duplicar por usuario y restablece contrasena`() {
         val pizzeria = crearPizzeria()
         val empleado = Empleado(

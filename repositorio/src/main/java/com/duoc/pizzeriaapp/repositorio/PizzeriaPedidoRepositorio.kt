@@ -35,6 +35,15 @@ class PizzeriaPedidoRepositorio(
         return actualizado
     }
 
+    override fun eliminar(pedido: Pedido): Boolean {
+        val canonico = pizzeria.listarPedidos().firstOrNull { it.id == pedido.id } ?: return false
+        val cancelado = pizzeria.cancelarPedido(canonico)
+        if (cancelado) {
+            _pedidos.value = instantanea()
+        }
+        return cancelado
+    }
+
     // Copia cada pedido para que StateFlow detecte el cambio de estado: los
     // Pedido del dominio se mutan en el lugar y conservarían la misma identidad.
     private fun instantanea(): List<Pedido> = pizzeria.listarPedidos().map { pedido ->

@@ -141,6 +141,41 @@ class RepositoriosTest {
     }
 
     @Test
+    fun `pedido repositorio elimina cancelando y rechaza transiciones invalidas`() {
+        val pizzeria = crearPizzeria()
+        val repositorio = PizzeriaPedidoRepositorio(pizzeria)
+        val cliente = pizzeria.registrarCliente(crearCliente())
+        val pedido = requireNotNull(
+            repositorio.registrar(
+                cliente,
+                listOf(ItemPedido(pizzeria.productos.first(), 1)),
+                null
+            )
+        )
+
+        assertTrue(repositorio.eliminar(pedido))
+        assertEquals(
+            EstadoPedido.CANCELADO,
+            repositorio.pedidos.value.first { it.id == pedido.id }.estado
+        )
+        assertFalse(repositorio.eliminar(pedido))
+
+        val enviado = requireNotNull(
+            repositorio.registrar(
+                cliente,
+                listOf(ItemPedido(pizzeria.productos.first(), 1)),
+                null
+            )
+        )
+        assertTrue(repositorio.marcarEnviado(enviado))
+        assertFalse(repositorio.eliminar(enviado))
+        assertEquals(
+            EstadoPedido.ENVIADO,
+            repositorio.pedidos.value.first { it.id == enviado.id }.estado
+        )
+    }
+
+    @Test
     fun `empleado repositorio autentica y restablece contrasena`() {
         val pizzeria = crearPizzeria()
         pizzeria.registrarEmpleado(

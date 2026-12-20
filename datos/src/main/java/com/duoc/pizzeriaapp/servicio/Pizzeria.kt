@@ -137,6 +137,7 @@ class Pizzeria(
             EstadoPedido.EN_CAMINO -> null
             EstadoPedido.EN_PREPARACION -> null
             EstadoPedido.ENVIADO -> null
+            EstadoPedido.CANCELADO -> null
             EstadoPedido.LISTO -> {
                 val repartidor: Repartidor? = repartidores
                     .filter { it.zona == pedido.cliente.zona && it.disponible }
@@ -150,6 +151,9 @@ class Pizzeria(
 
     // Marca el pedido como enviado cuando la transición es válida.
     fun marcarEnviado(pedido: Pedido): Boolean = pedido.cambiarEstado(EstadoPedido.ENVIADO)
+
+    // Cancelación lógica: conserva el pedido en el historial con estado CANCELADO.
+    fun cancelarPedido(pedido: Pedido): Boolean = pedido.cambiarEstado(EstadoPedido.CANCELADO)
 
     fun listarPedidos(): List<Pedido> = pedidos.toList()
 

@@ -108,6 +108,15 @@ class PedidoRepositorioFake(
         return actualizado
     }
 
+    override fun eliminar(pedido: Pedido): Boolean {
+        val canonico = pedidosInternos.firstOrNull { it.id == pedido.id } ?: return false
+        val cancelado = canonico.cambiarEstado(EstadoPedido.CANCELADO)
+        if (cancelado) {
+            _pedidos.value = instantanea()
+        }
+        return cancelado
+    }
+
     // Copia cada pedido para que StateFlow detecte el cambio de estado.
     private fun instantanea(): List<Pedido> = pedidosInternos.map { pedido ->
         Pedido(

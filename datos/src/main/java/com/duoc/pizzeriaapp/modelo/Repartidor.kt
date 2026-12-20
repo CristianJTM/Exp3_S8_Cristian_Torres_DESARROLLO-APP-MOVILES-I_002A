@@ -29,6 +29,9 @@ class Repartidor(
                     "No se pudo actualizar el estado del pedido #${pedido.id}."
                 }
             }
+            EstadoPedido.CANCELADO -> {
+                "El pedido #${pedido.id} está cancelado y no se puede entregar."
+            }
         }
     }
 

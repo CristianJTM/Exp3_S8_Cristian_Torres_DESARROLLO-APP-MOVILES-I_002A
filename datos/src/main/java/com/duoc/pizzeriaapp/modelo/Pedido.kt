@@ -82,15 +82,24 @@ class Pedido(
         return true
     }
 
+    // Refleja si el pedido admite la transicion a cancelado.
+    fun puedeCancelarse(): Boolean = esTransicionPermitida(EstadoPedido.CANCELADO)
+
     private fun esTransicionPermitida(nuevoEstado: EstadoPedido): Boolean {
         return when (estado) {
             // El atajo a ENVIADO desde preparacion es deliberado (simplifica la demo);
             // el flujo completo normal pasa por LISTO y EN_CAMINO.
             EstadoPedido.EN_PREPARACION ->
-                nuevoEstado == EstadoPedido.LISTO || nuevoEstado == EstadoPedido.ENVIADO
-            EstadoPedido.LISTO -> nuevoEstado == EstadoPedido.EN_CAMINO && repartidor != null
-            EstadoPedido.EN_CAMINO -> nuevoEstado == EstadoPedido.ENVIADO
+                nuevoEstado == EstadoPedido.LISTO ||
+                    nuevoEstado == EstadoPedido.ENVIADO ||
+                    nuevoEstado == EstadoPedido.CANCELADO
+            EstadoPedido.LISTO ->
+                (nuevoEstado == EstadoPedido.EN_CAMINO && repartidor != null) ||
+                    nuevoEstado == EstadoPedido.CANCELADO
+            EstadoPedido.EN_CAMINO ->
+                nuevoEstado == EstadoPedido.ENVIADO || nuevoEstado == EstadoPedido.CANCELADO
             EstadoPedido.ENVIADO -> false
+            EstadoPedido.CANCELADO -> false
         }
     }
 

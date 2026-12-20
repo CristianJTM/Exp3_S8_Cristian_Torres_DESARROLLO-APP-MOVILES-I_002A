@@ -17,6 +17,9 @@ interface PedidoRepositorio {
     // Devuelve false cuando la transición de estado no es válida.
     fun marcarEnviado(pedido: Pedido): Boolean
 
+    // Cancela lógicamente el pedido (pasa a CANCELADO); false si no es válido.
+    fun eliminar(pedido: Pedido): Boolean
+
     // Lectura por id sobre la instantánea publicada. La implementación por
     // defecto evita duplicar la búsqueda en los fakes de prueba.
     fun obtenerPorId(id: Int): Pedido? = pedidos.value.firstOrNull { it.id == id }
