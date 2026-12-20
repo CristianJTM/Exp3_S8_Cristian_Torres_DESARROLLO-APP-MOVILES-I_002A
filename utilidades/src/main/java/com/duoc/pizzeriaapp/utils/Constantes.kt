@@ -14,3 +14,6 @@ const val DIAS_PROMOCION: Int = 7
 
 // No puede ser const: IntRange no es un tipo primitivo constante.
 val RANGO_CANTIDAD_PERMITIDA: IntRange = 1..100
+
+// Zonas de reparto compartidas por los formularios y los datos demo.
+val ZONAS_REPARTO: List<String> = listOf("Centro", "Norte", "Sur")

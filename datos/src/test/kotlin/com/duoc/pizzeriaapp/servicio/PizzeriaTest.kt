@@ -95,6 +95,34 @@ class PizzeriaTest {
     }
 
     @Test
+    fun `actualizar cliente reemplaza por id y conserva la lista`() {
+        val pizzeria = crearPizzeria()
+        val original = pizzeria.registrarCliente(
+            Cliente("Ana Pérez", "+56 9 5555 1111", "ana@demo.com", "Centro")
+        )
+        val editado = original.copiar(nombre = "Ana Editada", zona = "Sur")
+
+        assertTrue(pizzeria.actualizarCliente(editado))
+        assertEquals(1, pizzeria.listarClientes().size)
+        assertEquals("Ana Editada", pizzeria.listarClientes().first().nombre)
+        assertEquals("Sur", pizzeria.listarClientes().first().zona)
+        assertEquals(original.id, pizzeria.listarClientes().first().id)
+        assertFalse(pizzeria.actualizarCliente(Cliente("Inexistente", "+56 9 0000 0000", "x@demo.com", "Centro")))
+    }
+
+    @Test
+    fun `eliminar cliente lo quita por id y rechaza inexistente`() {
+        val pizzeria = crearPizzeria()
+        val cliente = pizzeria.registrarCliente(
+            Cliente("Ana Pérez", "+56 9 5555 1111", "ana@demo.com", "Centro")
+        )
+
+        assertTrue(pizzeria.eliminarCliente(cliente))
+        assertTrue(pizzeria.listarClientes().isEmpty())
+        assertFalse(pizzeria.eliminarCliente(cliente))
+    }
+
+    @Test
     fun `registra empleado sin duplicar por usuario y restablece contrasena`() {
         val pizzeria = crearPizzeria()
         val empleado = Empleado(

@@ -125,6 +125,22 @@ class RepositoriosTest {
     }
 
     @Test
+    fun `cliente repositorio actualiza y elimina publicando la lista`() {
+        val repositorio = PizzeriaClienteRepositorio(crearPizzeria())
+        val original = repositorio.registrar(crearCliente())
+        val editado = original.copiar(nombre = "Ana Editada", correo = "ana.editada@demo.com")
+
+        assertTrue(repositorio.actualizar(editado))
+        assertEquals("Ana Editada", repositorio.clientes.value.single().nombre)
+        assertEquals(original.id, repositorio.clientes.value.single().id)
+
+        assertTrue(repositorio.eliminar(editado))
+        assertTrue(repositorio.clientes.value.isEmpty())
+        assertFalse(repositorio.eliminar(editado))
+        assertFalse(repositorio.actualizar(original))
+    }
+
+    @Test
     fun `empleado repositorio autentica y restablece contrasena`() {
         val pizzeria = crearPizzeria()
         pizzeria.registrarEmpleado(

@@ -40,6 +40,28 @@ class Pizzeria(
         return cliente
     }
 
+    // Reemplaza al cliente existente por su id estable; false si no existe.
+    fun actualizarCliente(cliente: Cliente): Boolean {
+        val indice: Int = clientes.indexOfFirst { it.id == cliente.id }
+        if (indice < 0) {
+            return false
+        }
+
+        clientes[indice] = cliente
+        return true
+    }
+
+    // Quita al cliente de la lista por su id estable.
+    fun eliminarCliente(cliente: Cliente): Boolean {
+        val indice: Int = clientes.indexOfFirst { it.id == cliente.id }
+        if (indice < 0) {
+            return false
+        }
+
+        clientes.removeAt(indice)
+        return true
+    }
+
     // Personal autorizado: se deduplica por usuario normalizado.
     fun registrarEmpleado(empleado: Empleado): Empleado {
         val existente: Empleado? = obtenerEmpleadoPorUsuario(empleado.usuario)

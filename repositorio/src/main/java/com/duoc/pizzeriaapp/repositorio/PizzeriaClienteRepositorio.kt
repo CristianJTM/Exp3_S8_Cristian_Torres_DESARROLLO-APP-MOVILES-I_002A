@@ -21,4 +21,20 @@ class PizzeriaClienteRepositorio(
         _clientes.value = pizzeria.listarClientes()
         return registrado
     }
+
+    override fun actualizar(cliente: Cliente): Boolean {
+        val actualizado = pizzeria.actualizarCliente(cliente)
+        if (actualizado) {
+            _clientes.value = pizzeria.listarClientes()
+        }
+        return actualizado
+    }
+
+    override fun eliminar(cliente: Cliente): Boolean {
+        val eliminado = pizzeria.eliminarCliente(cliente)
+        if (eliminado) {
+            _clientes.value = pizzeria.listarClientes()
+        }
+        return eliminado
+    }
 }

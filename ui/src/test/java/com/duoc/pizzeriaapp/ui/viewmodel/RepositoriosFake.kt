@@ -35,6 +35,26 @@ class ClienteRepositorioFake(
         _clientes.value = clientesInternos.toList()
         return cliente
     }
+
+    override fun actualizar(cliente: Cliente): Boolean {
+        val indice = clientesInternos.indexOfFirst { it.id == cliente.id }
+        if (indice < 0) {
+            return false
+        }
+        clientesInternos[indice] = cliente
+        _clientes.value = clientesInternos.toList()
+        return true
+    }
+
+    override fun eliminar(cliente: Cliente): Boolean {
+        val indice = clientesInternos.indexOfFirst { it.id == cliente.id }
+        if (indice < 0) {
+            return false
+        }
+        clientesInternos.removeAt(indice)
+        _clientes.value = clientesInternos.toList()
+        return true
+    }
 }
 
 class ProductoRepositorioFake(

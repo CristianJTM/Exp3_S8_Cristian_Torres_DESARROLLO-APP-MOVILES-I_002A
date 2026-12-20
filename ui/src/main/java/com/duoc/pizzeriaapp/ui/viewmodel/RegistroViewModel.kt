@@ -66,6 +66,8 @@ class RegistroViewModel(
             clienteRepositorio.clientes.collect { actuales ->
                 _clientes.value = actuales
                 val seleccionado = _clienteSeleccionado.value
+                // Si el elegido se edita o elimina, equals deja de coincidir y
+                // se re-selecciona el ultimo cliente de la lista (riesgo aceptado).
                 if (seleccionado == null || actuales.none { it == seleccionado }) {
                     _clienteSeleccionado.value = actuales.lastOrNull()
                 }
